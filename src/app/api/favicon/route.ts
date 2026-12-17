@@ -19,9 +19,14 @@ export async function GET() {
   const settings = getSiteSettings();
   const logoUrl = (settings.brand_logo_url || "").trim();
 
-  // If uploaded locally under /uploads/ or /images/, stream the exact file
+  // If uploaded locally under /api/uploads/, /uploads/, or /images/, stream the exact file
   if (logoUrl.startsWith("/")) {
-    const safeRel = path.normalize(logoUrl).replace(/^(\.\.(\/|\\|$))+/, "");
+    const normalizedUrl = logoUrl.startsWith("/api/uploads/")
+      ? `/uploads/${path.basename(logoUrl)}`
+      : logoUrl;
+    const safeRel = path
+      .normalize(normalizedUrl)
+      .replace(/^(\.\.(\/|\\|$))+/, "");
     const absPath = path.join(process.cwd(), "public", safeRel);
     if (fs.existsSync(absPath) && fs.statSync(absPath).isFile()) {
       const ext = path.extname(absPath).toLowerCase();

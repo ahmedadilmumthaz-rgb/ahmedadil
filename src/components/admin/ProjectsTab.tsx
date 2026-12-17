@@ -53,8 +53,33 @@ export default function ProjectsTab({
         // Non-JSON response
       }
       if (res.ok && json.url) {
-        setForm((prev) => (prev ? { ...prev, image_url: json.url! } : prev));
-        notify("Cover image uploaded");
+        const uploadedUrl = json.url;
+        setForm((prev) => (prev ? { ...prev, image_url: uploadedUrl } : prev));
+        if (form && form.id > 0) {
+          const patchRes = await fetch(`/api/admin/projects/${form.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image_url: uploadedUrl }),
+          });
+          let patchJson: { project?: Project } = {};
+          try {
+            patchJson = (await patchRes.json()) as { project?: Project };
+          } catch {
+            // Non-JSON response
+          }
+          if (patchRes.ok && patchJson.project) {
+            onProjectsChange(
+              projects.map((p) =>
+                p.id === patchJson.project!.id ? patchJson.project! : p
+              )
+            );
+            notify("Cover image uploaded & saved to project");
+          } else {
+            notify("Cover image uploaded — click Save Project to apply");
+          }
+        } else {
+          notify("Cover image uploaded");
+        }
       } else {
         notify(
           res.status === 413

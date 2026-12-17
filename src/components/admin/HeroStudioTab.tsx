@@ -1231,6 +1231,11 @@ GET  ${origin}/api/mobile/stream             # Real-time SSE events (enquiry.cre
           locationLabel={weather.location}
           onClose={() => setEditingForm(null)}
           onSave={handleSaveAction}
+          onImageLinked={(updated) =>
+            onActionsChange(
+              actions.map((a) => (a.id === updated.id ? updated : a))
+            )
+          }
           notify={notify}
         />
       )}

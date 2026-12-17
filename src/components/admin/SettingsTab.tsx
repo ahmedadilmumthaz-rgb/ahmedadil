@@ -41,8 +41,32 @@ export default function SettingsTab({
         // Non-JSON response
       }
       if (res.ok && json.url) {
-        setDraft((prev) => ({ ...prev, brand_logo_url: json.url! }));
-        notify("Logo uploaded — click Save All Site Settings to apply as favicon");
+        const uploadedUrl = json.url;
+        setDraft((prev) => ({ ...prev, brand_logo_url: uploadedUrl }));
+        // Immediately persist logo URL so navbar & favicon update right away
+        const patchRes = await fetch("/api/admin/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brand_logo_url: uploadedUrl }),
+        });
+        let patchJson: { settings?: SiteSettings } = {};
+        try {
+          patchJson = (await patchRes.json()) as { settings?: SiteSettings };
+        } catch {
+          // Non-JSON response
+        }
+        if (patchRes.ok && patchJson.settings) {
+          onSettingsChange(patchJson.settings);
+          setDraft(patchJson.settings);
+          document
+            .querySelectorAll<HTMLLinkElement>('link[rel*="icon"]')
+            .forEach((link) => {
+              link.href = uploadedUrl;
+            });
+          notify("Logo uploaded & applied as favicon");
+        } else {
+          notify("Logo uploaded — click Save All Site Settings to apply as favicon");
+        }
       } else {
         notify(
           res.status === 413

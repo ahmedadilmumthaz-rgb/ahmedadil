@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Move, RotateCcw, Sparkles, Upload, X } from "lucide-react";
+import type { HeroAction } from "@/lib/types";
 
 export interface ActionFormData {
   id: number;
@@ -25,6 +26,7 @@ interface Props {
   locationLabel: string;
   onClose: () => void;
   onSave: (data: ActionFormData) => Promise<void>;
+  onImageLinked?: (updated: HeroAction) => void;
   notify: (msg: string) => void;
 }
 
@@ -118,11 +120,13 @@ export default function ActionEditorModal({
   locationLabel,
   onClose,
   onSave,
+  onImageLinked,
   notify,
 }: Props) {
   const [form, setForm] = useState<ActionFormData>(initialForm);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [previewBroken, setPreviewBroken] = useState(false);
   const [saving, setSaving] = useState(false);
   const dragRef = useRef<{
     startX: number;
@@ -151,8 +155,40 @@ export default function ActionEditorModal({
         // Non-JSON response (e.g. Nginx 413 Request Entity Too Large or 502)
       }
       if (res.ok && json.url) {
-        setForm((prev) => ({ ...prev, image_url: json.url! }));
-        notify("Artwork uploaded & linked");
+        const uploadedUrl = json.url;
+        setPreviewBroken(false);
+        setForm((prev) => ({ ...prev, image_url: uploadedUrl }));
+
+        if (form.id > 0) {
+          // Immediately persist the new artwork to this existing action so it stays linked
+          // even if the user closes the modal without clicking Save Action Changes.
+          const patchRes = await fetch(`/api/admin/actions/${form.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image_url: uploadedUrl }),
+          });
+          let patchJson: { action?: HeroAction; error?: string } = {};
+          try {
+            patchJson = (await patchRes.json()) as {
+              action?: HeroAction;
+              error?: string;
+            };
+          } catch {
+            // Non-JSON response
+          }
+          if (patchRes.ok && patchJson.action) {
+            onImageLinked?.(patchJson.action);
+            notify("Artwork uploaded & saved to action");
+          } else {
+            const msg =
+              patchJson.error ||
+              "Artwork uploaded — click Save Action Changes to link it.";
+            setUploadError(msg);
+            notify(msg);
+          }
+        } else {
+          notify("Artwork uploaded — click Create Action to save");
+        }
       } else {
         const msg =
           res.status === 413
@@ -544,7 +580,12 @@ export default function ActionEditorModal({
             <div className="cms-upload-card">
               <div className="cms-upload-thumb">
                 {form.image_url ? (
-                  <img src={form.image_url} alt="Cutout thumbnail" />
+                  <img
+                    src={form.image_url}
+                    alt="Cutout thumbnail"
+                    onLoad={() => setPreviewBroken(false)}
+                    onError={() => setPreviewBroken(true)}
+                  />
                 ) : (
                   <span>PNG</span>
                 )}
@@ -554,9 +595,10 @@ export default function ActionEditorModal({
                   <input
                     style={{ flex: 1, minWidth: 200 }}
                     value={form.image_url}
-                    onChange={(e) =>
-                      setForm({ ...form, image_url: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setPreviewBroken(false);
+                      setForm({ ...form, image_url: e.target.value });
+                    }}
                     placeholder="/images/characters/planning.png"
                     required
                   />
@@ -581,6 +623,15 @@ export default function ActionEditorModal({
                     style={{ color: "#fda4af", marginTop: 6 }}
                   >
                     {uploadError}
+                  </p>
+                )}
+                {!uploadError && previewBroken && form.image_url && (
+                  <p
+                    className="cms-upload-hint"
+                    style={{ color: "#fda4af", marginTop: 6 }}
+                  >
+                    Preview could not load from {form.image_url}. Check that the
+                    image URL is reachable on this server.
                   </p>
                 )}
                 <p className="cms-upload-hint">

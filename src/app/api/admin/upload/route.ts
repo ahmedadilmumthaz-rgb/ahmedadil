@@ -94,7 +94,10 @@ export async function POST(request: Request) {
     await fs.promises.mkdir(uploadsDir, { recursive: true });
     await fs.promises.writeFile(path.join(uploadsDir, filename), bytes);
 
-    return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });
+    return NextResponse.json(
+      { url: `/api/uploads/${filename}`, filename },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("[api/admin/upload]", err);
     const code = (err as NodeJS.ErrnoException | undefined)?.code;
