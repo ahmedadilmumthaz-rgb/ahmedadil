@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import SocialIconSvg from "./SocialIconSvg";
 import type { SiteSettings } from "@/lib/types";
 
@@ -252,7 +251,7 @@ export default function ContactSection({ settings }: Props) {
                   <label htmlFor="budget">ESTIMATED BUDGET</label>
                   <select id="budget" name="budget" defaultValue="">
                     <option value="" disabled>
-                      Select a range (optional)
+                      Select a range
                     </option>
                     <option>Under $500</option>
                     <option>$500 – $1,500</option>
@@ -311,9 +310,6 @@ export default function ContactSection({ settings }: Props) {
           </div>
           <div className="footer-right">
             <span>{settings.footer_note}</span>
-            <Link href="/admin" className="footer-cms-link">
-              Studio CMS
-            </Link>
           </div>
         </footer>
       </div>

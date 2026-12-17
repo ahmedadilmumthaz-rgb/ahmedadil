@@ -89,6 +89,7 @@ export interface SocialLink {
 export interface SiteSettings {
   brand_name: string;
   brand_mark: string;
+  brand_logo_url: string;
   hero_eyebrow: string;
   hero_first_name: string;
   hero_last_name: string;

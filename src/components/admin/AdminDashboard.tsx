@@ -76,7 +76,23 @@ export default function AdminDashboard({
     <div className="cms-root">
       <aside className="cms-sidebar">
         <Link href="/" className="cms-brand">
-          <span className="cms-brand-mark">{settings.brand_mark || "A"}</span>
+          <span className="cms-brand-mark">
+            {settings.brand_logo_url ? (
+              <img
+                src={settings.brand_logo_url}
+                alt={settings.brand_name}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                  borderRadius: "50%",
+                  padding: 4,
+                }}
+              />
+            ) : (
+              settings.brand_mark || "A"
+            )}
+          </span>
           <span className="cms-brand-copy">
             <strong>{settings.brand_name}</strong>
             <small>Studio CMS</small>

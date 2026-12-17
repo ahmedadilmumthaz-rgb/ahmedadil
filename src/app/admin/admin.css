@@ -72,9 +72,9 @@
   border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
-  color: rgba(247, 243, 236, 0.72);
+  color: rgba(247, 243, 236, 0.76);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   text-align: left;
   transition: all 0.2s ease;
@@ -155,8 +155,8 @@
 
 .cms-eyebrow {
   margin: 0 0 6px;
-  font-size: 10px;
-  letter-spacing: 0.26em;
+  font-size: 11.5px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #e9b85e;
 }
@@ -198,10 +198,10 @@
 
 .cms-stat-card small {
   display: block;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(247, 243, 236, 0.5);
+  color: rgba(247, 243, 236, 0.56);
   margin-bottom: 8px;
 }
 
@@ -238,8 +238,8 @@
 
 .cms-panel-head p {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: rgba(247, 243, 236, 0.56);
+  font-size: 13.5px;
+  color: rgba(247, 243, 236, 0.62);
 }
 
 /* Live Hero Miniature Preview */
@@ -399,14 +399,14 @@
 
 .cms-action-body h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .cms-action-body p {
   margin: 0;
-  font-size: 11px;
-  color: rgba(247, 243, 236, 0.58);
+  font-size: 12.5px;
+  color: rgba(247, 243, 236, 0.64);
   line-height: 1.5;
 }
 
@@ -430,10 +430,10 @@
 
 .cms-field label {
   display: block;
-  font-size: 10px;
-  letter-spacing: 0.15em;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(247, 243, 236, 0.62);
+  color: rgba(247, 243, 236, 0.68);
   margin-bottom: 7px;
 }
 
@@ -447,7 +447,7 @@
   color: #f7f3ec;
   padding: 11px 13px;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   outline: none;
 }
 
@@ -472,7 +472,7 @@
   border-radius: 10px;
   padding: 10px 16px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -510,8 +510,8 @@
 }
 
 .cms-btn-sm {
-  padding: 7px 11px;
-  font-size: 11px;
+  padding: 7px 12px;
+  font-size: 12px;
   border-radius: 8px;
 }
 
@@ -526,9 +526,9 @@
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.03);
-  color: rgba(247, 243, 236, 0.78);
+  color: rgba(247, 243, 236, 0.82);
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 

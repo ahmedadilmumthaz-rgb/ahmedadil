@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
 import SocialIconSvg, { SOCIAL_ICON_OPTIONS } from "@/components/SocialIconSvg";
 import type { SiteSettings, SocialIconKey, SocialLink } from "@/lib/types";
 
@@ -19,10 +19,32 @@ export default function SettingsTab({
   const [draft, setDraft] = useState<SiteSettings>(settings);
   const [rolesText, setRolesText] = useState(settings.hero_roles.join(", "));
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+
+  const handleLogoUpload = async (file: File) => {
+    setUploadingLogo(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (res.ok && json.url) {
+        setDraft((prev) => ({ ...prev, brand_logo_url: json.url! }));
+        notify("Logo uploaded — click Save All Site Settings to apply as favicon");
+      } else {
+        notify(json.error || "Logo upload failed");
+      }
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   const socialLinks = draft.social_links || [];
 
@@ -86,6 +108,12 @@ export default function SettingsTab({
       if (res.ok && json.settings) {
         onSettingsChange(json.settings);
         setDraft(json.settings);
+        const iconUrl = json.settings.brand_logo_url?.trim() || `/api/favicon?t=${Date.now()}`;
+        document
+          .querySelectorAll<HTMLLinkElement>('link[rel*="icon"]')
+          .forEach((link) => {
+            link.href = iconUrl;
+          });
         notify("Site settings saved");
       } else {
         notify(json.error || "Could not save settings");
@@ -126,6 +154,58 @@ export default function SettingsTab({
             <div>
               <h2>Hero Typography & Brand</h2>
               <p>Controls the top navigation and left hero copy.</p>
+            </div>
+          </div>
+
+          <div className="cms-field">
+            <label>Brand Logo &amp; Browser Favicon</label>
+            <div className="cms-upload-card">
+              <div className="cms-upload-thumb">
+                {draft.brand_logo_url ? (
+                  <img src={draft.brand_logo_url} alt="Brand logo preview" />
+                ) : (
+                  <span style={{ fontFamily: "Georgia, serif", fontSize: 22, color: "#ffda8a" }}>
+                    {draft.brand_mark || "A"}
+                  </span>
+                )}
+              </div>
+              <div className="cms-upload-fields">
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <input
+                    style={{ flex: 1, minWidth: 200 }}
+                    value={draft.brand_logo_url || ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, brand_logo_url: e.target.value })
+                    }
+                    placeholder="/uploads/logo.png (leave blank for A monogram)"
+                  />
+                  <label className="cms-btn" style={{ margin: 0 }}>
+                    <Upload size={14} />
+                    {uploadingLogo ? "Uploading..." : "Upload Logo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/webp,image/svg+xml,image/x-icon,image/jpeg,image/gif"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleLogoUpload(f);
+                      }}
+                    />
+                  </label>
+                  {draft.brand_logo_url && (
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-danger"
+                      onClick={() => setDraft({ ...draft, brand_logo_url: "" })}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="cms-upload-hint">
+                  Automatically used in your navbar, Studio CMS, and as your website&apos;s browser favicon &amp; Apple touch icon (square PNG, SVG, WebP, or ICO recommended).
+                </p>
+              </div>
             </div>
           </div>
 

@@ -10,6 +10,9 @@ const ALLOWED_EXT: Record<string, string> = {
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
+  "image/svg+xml": ".svg",
+  "image/x-icon": ".ico",
+  "image/vnd.microsoft.icon": ".ico",
 };
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB
@@ -33,7 +36,7 @@ export async function POST(request: Request) {
     const ext = ALLOWED_EXT[file.type];
     if (!ext) {
       return NextResponse.json(
-        { error: "Only JPG, PNG, WebP, and GIF images are supported." },
+        { error: "Only PNG, WebP, JPG, GIF, SVG, and ICO images are supported." },
         { status: 400 }
       );
     }

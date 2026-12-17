@@ -323,6 +323,7 @@ const DEFAULT_PROJECTS = [
 export const DEFAULT_SETTINGS: SiteSettings = {
   brand_name: "Ahmed Adil",
   brand_mark: "A",
+  brand_logo_url: "",
   hero_eyebrow: "Independent creative entrepreneur · Maldives",
   hero_first_name: "Ahmed",
   hero_last_name: "Adil.",

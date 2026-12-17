@@ -231,7 +231,17 @@ export default function DynamicHero({
           href="#home"
           aria-label={`${settings.brand_name} home`}
         >
-          <span className="brand-mark">{settings.brand_mark || "A"}</span>
+          <span className="brand-mark">
+            {settings.brand_logo_url ? (
+              <img
+                src={settings.brand_logo_url}
+                alt={settings.brand_name}
+                className="brand-logo-img"
+              />
+            ) : (
+              settings.brand_mark || "A"
+            )}
+          </span>
           <span>{settings.brand_name}</span>
         </a>
         <nav className="nav" aria-label="Main navigation">
