@@ -122,6 +122,7 @@ export default function ActionEditorModal({
 }: Props) {
   const [form, setForm] = useState<ActionFormData>(initialForm);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dragRef = useRef<{
     startX: number;
@@ -135,6 +136,7 @@ export default function ActionEditorModal({
 
   const handleUpload = async (file: File) => {
     setUploading(true);
+    setUploadError(null);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -142,13 +144,27 @@ export default function ActionEditorModal({
         method: "POST",
         body: fd,
       });
-      const json = (await res.json()) as { url?: string; error?: string };
+      let json: { url?: string; error?: string } = {};
+      try {
+        json = (await res.json()) as { url?: string; error?: string };
+      } catch {
+        // Non-JSON response (e.g. Nginx 413 Request Entity Too Large or 502)
+      }
       if (res.ok && json.url) {
         setForm((prev) => ({ ...prev, image_url: json.url! }));
         notify("Artwork uploaded & linked");
       } else {
-        notify(json.error || "Upload failed");
+        const msg =
+          res.status === 413
+            ? json.error || "Image is too large for server limit (max 20MB)."
+            : json.error || `Upload failed (HTTP ${res.status})`;
+        setUploadError(msg);
+        notify(msg);
       }
+    } catch {
+      const msg = "Network error while uploading image.";
+      setUploadError(msg);
+      notify(msg);
     } finally {
       setUploading(false);
     }
@@ -549,18 +565,27 @@ export default function ActionEditorModal({
                     {uploading ? "Uploading..." : "Upload Cutout"}
                     <input
                       type="file"
-                      accept="image/png,image/webp,image/jpeg,image/gif"
+                      accept="image/png,image/webp,image/jpeg,image/gif,image/avif,.png,.webp,.jpg,.jpeg,.gif,.avif"
                       style={{ display: "none" }}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
+                        e.target.value = "";
                         if (f) handleUpload(f);
                       }}
                     />
                   </label>
                 </div>
+                {uploadError && (
+                  <p
+                    className="cms-upload-hint"
+                    style={{ color: "#fda4af", marginTop: 6 }}
+                  >
+                    {uploadError}
+                  </p>
+                )}
                 <p className="cms-upload-hint">
-                  Recommended: Transparent PNG or WebP · ~1200px height ·
-                  cropped tightly with bottom margin
+                  Recommended: Transparent PNG or WebP (up to 20MB) · ~1200px
+                  height · cropped tightly with bottom margin
                 </p>
               </div>
             </div>

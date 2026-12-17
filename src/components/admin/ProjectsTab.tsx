@@ -46,13 +46,24 @@ export default function ProjectsTab({
         method: "POST",
         body: fd,
       });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (res.ok && json.url && form) {
-        setForm({ ...form, image_url: json.url });
+      let json: { url?: string; error?: string } = {};
+      try {
+        json = (await res.json()) as { url?: string; error?: string };
+      } catch {
+        // Non-JSON response
+      }
+      if (res.ok && json.url) {
+        setForm((prev) => (prev ? { ...prev, image_url: json.url! } : prev));
         notify("Cover image uploaded");
       } else {
-        notify(json.error || "Upload failed");
+        notify(
+          res.status === 413
+            ? json.error || "Image is too large for server limit (max 20MB)."
+            : json.error || `Upload failed (HTTP ${res.status})`
+        );
       }
+    } catch {
+      notify("Network error while uploading image.");
     } finally {
       setUploading(false);
     }
@@ -227,6 +238,7 @@ export default function ProjectsTab({
                     style={{ display: "none" }}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = "";
                       if (f) handleUpload(f);
                     }}
                   />

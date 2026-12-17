@@ -39,8 +39,8 @@ server {
     # ssl_client_certificate /etc/ssl/cloudflare/authenticated_origin_pull_ca.pem;
     # ssl_verify_client on;
 
-    # Allow CMS image uploads up to 12MB (app validates <= 8MB)
-    client_max_body_size 12M;
+    # Allow CMS image uploads up to 25MB (app validates <= 20MB)
+    client_max_body_size 25M;
 
     # Restore visitor's real IP from Cloudflare header
     real_ip_header CF-Connecting-IP;

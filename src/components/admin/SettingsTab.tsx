@@ -34,13 +34,24 @@ export default function SettingsTab({
         method: "POST",
         body: fd,
       });
-      const json = (await res.json()) as { url?: string; error?: string };
+      let json: { url?: string; error?: string } = {};
+      try {
+        json = (await res.json()) as { url?: string; error?: string };
+      } catch {
+        // Non-JSON response
+      }
       if (res.ok && json.url) {
         setDraft((prev) => ({ ...prev, brand_logo_url: json.url! }));
         notify("Logo uploaded — click Save All Site Settings to apply as favicon");
       } else {
-        notify(json.error || "Logo upload failed");
+        notify(
+          res.status === 413
+            ? json.error || "Image is too large for server limit (max 20MB)."
+            : json.error || `Logo upload failed (HTTP ${res.status})`
+        );
       }
+    } catch {
+      notify("Network error while uploading logo.");
     } finally {
       setUploadingLogo(false);
     }
@@ -188,6 +199,7 @@ export default function SettingsTab({
                       style={{ display: "none" }}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
+                        e.target.value = "";
                         if (f) handleLogoUpload(f);
                       }}
                     />
