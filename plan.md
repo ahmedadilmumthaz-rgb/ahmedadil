@@ -1,0 +1,1 @@
+my plan for these charecters are to use them in a dynamic hero section, wehre the background would change based on weather and day and night, the charecter would change based on the action i define. this will be for my website

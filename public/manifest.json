@@ -1,0 +1,16 @@
+{
+  "name": "Ahmed Adil — Live Remote",
+  "short_name": "Adil Remote",
+  "description": "1-tap real-life hero trigger & studio enquiries inbox",
+  "start_url": "/remote",
+  "display": "standalone",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "icons": [
+    {
+      "src": "/images/characters/planning.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

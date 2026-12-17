@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Floating Project Showcase</title>
+<style>
+  :root {
+    --bg: #100f12;
+    --accent: #e9b85e;
+    --card-w: clamp(190px, 25vw, 310px);
+    --card-h: calc(var(--card-w) * 1.36);
+    --ease: cubic-bezier(.2,.75,.25,1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: #fff;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(184,111,35,.23), transparent 38%),
+      radial-gradient(ellipse at 50% 100%, rgba(96,55,24,.24), transparent 50%),
+      linear-gradient(145deg, #191519, #09090c 70%);
+  }
+  .showcase {
+    min-height: 100svh;
+    padding: clamp(34px, 6vw, 76px) 20px 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+  }
+  .showcase::before {
+    content: "";
+    position: absolute;
+    width: min(900px, 95vw);
+    height: 240px;
+    left: 50%; bottom: 8%;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse, rgba(220,143,54,.22), transparent 68%);
+    filter: blur(22px);
+    z-index: -1;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: .34em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 48px);
+    letter-spacing: -.045em;
+    font-weight: 650;
+    margin: 0;
+    text-align: center;
+  }
+  .intro {
+    color: rgba(255,255,255,.56);
+    font-size: 14px;
+    text-align: center;
+    margin: 12px 0 0;
+  }
+  .stage-wrap {
+    width: min(1100px, 100%);
+    height: clamp(440px, 59vw, 650px);
+    max-height: 72vh;
+    min-height: 410px;
+    margin: 12px auto 0;
+    position: relative;
+    perspective: 1500px;
+    perspective-origin: 50% 44%;
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .project-card {
+    position: absolute;
+    width: var(--card-w);
+    height: var(--card-h);
+    left: 50%;
+    top: 48%;
+    padding: 0;
+    border: 1px solid rgba(255,220,160,.42);
+    border-radius: 17px;
+    background: #24201c;
+    color: inherit;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform:
+      translate(-50%, -50%)
+      translateX(calc(var(--offset) * clamp(100px, 18vw, 220px)))
+      translateY(calc(abs(var(--offset)) * 15px))
+      translateZ(calc(var(--depth) * -105px))
+      rotateY(calc(var(--offset) * -12deg))
+      rotateZ(calc(var(--offset) * -2deg))
+      scale(var(--scale));
+    opacity: var(--opacity);
+    z-index: var(--z);
+    transition:
+      transform 850ms var(--ease),
+      opacity 650ms ease,
+      filter 650ms ease,
+      box-shadow 650ms ease;
+    filter: brightness(var(--brightness));
+    box-shadow: 0 24px 65px rgba(0,0,0,.45), 0 0 24px rgba(231,170,84,.08);
+    outline: none;
+    animation: cardFloat 5.5s ease-in-out infinite;
+    animation-delay: calc(var(--index) * -0.55s);
+  }
+  .project-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 7px; }
+  .project-card.is-active {
+    box-shadow: 0 35px 90px rgba(0,0,0,.62), 0 0 42px rgba(242,177,83,.24);
+    border-color: rgba(255,222,166,.85);
+  }
+  .project-card.is-flipped {
+    transform:
+      translate(-50%, -50%)
+      translateX(0px) translateY(-14px) translateZ(175px)
+      rotateY(180deg) rotateZ(0deg) scale(1.045);
+    z-index: 100;
+    filter: brightness(1);
+  }
+  .card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 850ms var(--ease); border-radius: inherit; }
+  .is-flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .card-front { background: #30261d; }
+  .card-front img {
+    width: 100%; height: 100%; display: block; object-fit: cover;
+    transition: transform 1s var(--ease);
+  }
+  .project-card:hover .card-front img { transform: scale(1.055); }
+  .card-front::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.08) 15%, transparent 40%, rgba(0,0,0,.82) 100%);
+  }
+  .front-copy {
+    position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 23px;
+    text-align: left;
+  }
+  .front-copy small {
+    display: block; color: #f4c878; font-size: 9px; letter-spacing: .24em;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .front-copy strong {
+    display: block; font-family: Georgia, serif; font-weight: 500;
+    font-size: clamp(23px, 2.5vw, 32px); line-height: 1.02;
+  }
+  .front-copy span { display: block; margin-top: 9px; font-size: 11px; color: rgba(255,255,255,.72); }
+  .card-back {
+    transform: rotateY(180deg);
+    background:
+      radial-gradient(circle at 100% 0%, rgba(224,166,84,.2), transparent 45%),
+      linear-gradient(150deg, #30251d, #151316 80%);
+    border: 1px solid rgba(255,220,160,.22);
+    padding: clamp(20px, 2.4vw, 30px);
+    display: flex; flex-direction: column; align-items: flex-start;
+    text-align: left;
+  }
+  .back-kicker { color: #e9b85e; font-size: 9px; letter-spacing: .25em; text-transform: uppercase; }
+  .card-back h2 { font: 500 clamp(25px, 2.7vw, 34px)/1.05 Georgia, serif; margin: 16px 0 12px; }
+  .card-back p { color: rgba(255,255,255,.7); font-size: 12px; line-height: 1.7; margin: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 20px; }
+  .tags span { border: 1px solid rgba(255,255,255,.18); border-radius: 30px; padding: 6px 9px; font-size: 9px; color: rgba(255,255,255,.75); }
+  .view-link { margin-top: auto; padding-top: 20px; color: #f2c878; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+  .view-link::after { content: " ↗"; font-size: 14px; }
+  .floor {
+    position: absolute; left: 50%; top: 79%; width: min(800px, 90%);
+    height: 90px; transform: translateX(-50%) rotateX(72deg);
+    background: radial-gradient(ellipse, rgba(231,161,70,.23), transparent 68%);
+    filter: blur(15px); pointer-events: none;
+  }
+  .controls {
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+    margin-top: -3px; position: relative; z-index: 120;
+  }
+  .nav-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    color: #f4d49a; background: rgba(255,255,255,.055);
+    border: 1px solid rgba(255,255,255,.18); cursor: pointer;
+    font-size: 18px; transition: .25s ease;
+  }
+  .nav-btn:hover { background: rgba(232,181,99,.18); border-color: var(--accent); transform: scale(1.06); }
+  .counter { color: rgba(255,255,255,.55); font-size: 10px; letter-spacing: .18em; min-width: 54px; text-align: center; }
+  .hint { margin: 18px 0 0; color: rgba(255,255,255,.36); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+  @keyframes cardFloat {
+    0%,100% { margin-top: 0; }
+    50% { margin-top: -10px; }
+  }
+  @media (max-width: 650px) {
+    :root { --card-w: clamp(190px, 57vw, 250px); }
+    .showcase { padding-inline: 10px; }
+    .stage-wrap { height: 500px; max-height: none; min-height: 0; margin-top: 8px; }
+    .project-card {
+      transform:
+        translate(-50%, -50%)
+        translateX(calc(var(--offset) * 100px))
+        translateY(calc(abs(var(--offset)) * 8px))
+        translateZ(calc(var(--depth) * -75px))
+        rotateY(calc(var(--offset) * -10deg))
+        scale(var(--scale));
+    }
+    .project-card.is-flipped {
+      transform: translate(-50%, -50%) translateZ(120px) rotateY(180deg) scale(1.02);
+    }
+    .floor { top: 75%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<section class="showcase" aria-label="Selected projects">
+  <p class="eyebrow">Selected work · 2026</p>
+  <h1>Projects in focus</h1>
+  <p class="intro">A collection of ideas, brought to life.</p>
+
+  <div class="stage-wrap">
+    <div class="floor"></div>
+    <div class="stage" id="projectStage"></div>
+  </div>
+
+  <div class="controls">
+    <button class="nav-btn" id="previous" aria-label="Previous project">←</button>
+    <span class="counter" id="counter">01 / 05</span>
+    <button class="nav-btn" id="next" aria-label="Next project">→</button>
+  </div>
+  <p class="hint">Select a project to explore</p>
+</section>
+
+<script>
+  // Replace image URLs, captions and details with your own project content.
+  const projects = [
+    {
+      title: "Ocean Stories", category: "Brand identity · 2026",
+      caption: "A visual identity inspired by the sea.",
+      description: "A complete creative direction for a coastal brand, combining a distinctive visual language with a warm, contemporary digital presence.",
+      tags: ["Branding", "Art direction", "Digital"],
+      image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      title: "The New Form", category: "Digital experience · 2026",
+      caption: "A clearer way to experience the everyday.",
+      description: "A considered digital experience focused on simplicity, strong typography and a smooth journey from discovery to action.",
+      tags: ["UI / UX", "Web design", "Development"],
+      image: "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      title: "Island Living", category: "Campaign · 2025",
+      caption: "Made for a slower kind of escape.",
+      description: "A campaign concept built around place, atmosphere and storytelling, with imagery designed to make the destination feel tangible.",
+      tags: ["Campaign", "Photography", "Creative"],
+      image: "https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      title: "Objects & Space", category: "Interior · 2025",
+      caption: "Quiet details. Strong character.",
+      description: "An exploration of material, light and proportion, bringing a restrained visual system to a physical environment.",
+      tags: ["Interior", "3D", "Visualisation"],
+      image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      title: "Beyond the Grid", category: "Editorial · 2025",
+      caption: "A fresh perspective on familiar things.",
+      description: "An editorial-led project that uses composition, contrast and an expressive image system to give the subject a new point of view.",
+      tags: ["Editorial", "Layout", "Art direction"],
+      image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85"
+    }
+  ];
+
+  const stage = document.getElementById("projectStage");
+  const counter = document.getElementById("counter");
+  let activeIndex = 0;
+  let flipTimer;
+
+  function createCards() {
+    stage.innerHTML = "";
+    projects.forEach((project, index) => {
+      const card = document.createElement("button");
+      card.className = "project-card";
+      card.type = "button";
+      card.setAttribute("aria-label", `Open project: ${project.title}`);
+      card.innerHTML = `
+        <span class="card-inner">
+          <span class="card-face card-front">
+            <img src="${project.image}" alt="${project.title}" loading="${index > 1 ? "lazy" : "eager"}">
+            <span class="front-copy">
+              <small>${project.category}</small>
+              <strong>${project.title}</strong>
+              <span>${project.caption}</span>
+            </span>
+          </span>
+          <span class="card-face card-back">
+            <span class="back-kicker">${project.category}</span>
+            <h2>${project.title}</h2>
+            <p>${project.description}</p>
+            <span class="tags">${project.tags.map(tag => `<span>${tag}</span>`).join("")}</span>
+            <span class="view-link">Project overview</span>
+          </span>
+        </span>`;
+      card.addEventListener("click", () => {
+        if (index === activeIndex && card.classList.contains("is-flipped")) {
+          card.classList.remove("is-flipped");
+        } else {
+          setActive(index, true);
+        }
+      });
+      stage.appendChild(card);
+    });
+    render();
+  }
+
+  function render() {
+    const cards = [...stage.children];
+    cards.forEach((card, index) => {
+      // Wrap offsets so the carousel always has a natural left/right arrangement.
+      let offset = index - activeIndex;
+      const half = Math.floor(projects.length / 2);
+      if (offset > half) offset -= projects.length;
+      if (offset < -half) offset += projects.length;
+
+      const distance = Math.abs(offset);
+      card.style.setProperty("--offset", offset);
+      card.style.setProperty("--depth", distance);
+      card.style.setProperty("--scale", Math.max(.68, 1 - distance * .13));
+      card.style.setProperty("--opacity", distance > 2 ? 0 : 1 - distance * .13);
+      card.style.setProperty("--brightness", distance === 0 ? 1 : .68);
+      card.style.setProperty("--z", 20 - distance);
+      card.style.setProperty("--index", index);
+      card.classList.toggle("is-active", index === activeIndex);
+      card.classList.toggle("is-flipped", index === activeIndex && card.dataset.flipped === "true");
+      card.tabIndex = distance > 2 ? -1 : 0;
+    });
+    counter.textContent = `${String(activeIndex + 1).padStart(2, "0")} / ${String(projects.length).padStart(2, "0")}`;
+  }
+
+  function setActive(index, flip = false) {
+    clearTimeout(flipTimer);
+    const cards = [...stage.children];
+    cards.forEach(card => {
+      card.dataset.flipped = "false";
+      card.classList.remove("is-flipped");
+    });
+    activeIndex = (index + projects.length) % projects.length;
+    render();
+
+    if (flip) {
+      flipTimer = setTimeout(() => {
+        const activeCard = stage.children[activeIndex];
+        activeCard.dataset.flipped = "true";
+        activeCard.classList.add("is-flipped");
+      }, 420);
+    }
+  }
+
+  document.getElementById("previous").addEventListener("click", () => setActive(activeIndex - 1));
+  document.getElementById("next").addEventListener("click", () => setActive(activeIndex + 1));
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") setActive(activeIndex - 1);
+    if (event.key === "ArrowRight") setActive(activeIndex + 1);
+    if (event.key === "Escape") {
+      const card = stage.children[activeIndex];
+      card.dataset.flipped = "false";
+      card.classList.remove("is-flipped");
+    }
+  });
+
+  createCards();
+</script>
+</body>
+</html>

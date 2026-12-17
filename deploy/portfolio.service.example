@@ -1,0 +1,29 @@
+# /etc/systemd/system/ahmedadil-portfolio.service
+#
+# Adjust User, Group, WorkingDirectory, and PATH to match your VPS user/Node installation.
+# To change the app port, edit PORT= in /var/www/ahmedadil-portfolio/.env.production
+# (and match the upstream port in /etc/nginx/sites-available/ahmedadil-portfolio).
+
+[Unit]
+Description=Ahmed Adil Portfolio & Studio CMS (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/ahmedadil-portfolio
+EnvironmentFile=/var/www/ahmedadil-portfolio/.env.production
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ahmedadil-portfolio
+
+# Basic service hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
