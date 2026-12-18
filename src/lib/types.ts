@@ -104,6 +104,8 @@ export interface SocialLink {
   placement: "both" | "hero" | "contact";
 }
 
+export type EnquiryBudgetMode = "options" | "input" | "both" | "hidden";
+
 export interface SiteSettings {
   brand_name: string;
   brand_mark: string;
@@ -135,6 +137,10 @@ export interface SiteSettings {
   contact_response_time: string;
   availability_text: string;
   availability_open: number;
+  enquiry_service_types: string[];
+  enquiry_budget_mode: EnquiryBudgetMode;
+  enquiry_budget_options: string[];
+  enquiry_budget_placeholder: string;
   social_github: string;
   social_linkedin: string;
   social_behance: string;

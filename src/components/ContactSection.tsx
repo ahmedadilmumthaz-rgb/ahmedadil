@@ -24,10 +24,27 @@ function renderEditorialHeading(heading: string) {
   );
 }
 
+const CUSTOM_BUDGET_SENTINEL = "__custom__";
+
 export default function ContactSection({ settings }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [budgetChoice, setBudgetChoice] = useState("");
+  const [customBudget, setCustomBudget] = useState("");
+
+  const serviceTypes = (settings.enquiry_service_types || [])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const resolvedServices =
+    serviceTypes.length > 0 ? serviceTypes : ["General Enquiry"];
+
+  const budgetMode = settings.enquiry_budget_mode || "options";
+  const budgetOptions = (settings.enquiry_budget_options || [])
+    .map((b) => b.trim())
+    .filter(Boolean);
+  const budgetPlaceholder =
+    settings.enquiry_budget_placeholder?.trim() || "e.g. MVR 10,000 or $1,000";
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,11 +52,23 @@ export default function ContactSection({ settings }: Props) {
     if (!form.reportValidity()) return;
 
     const formData = new FormData(form);
+    let resolvedBudget = "";
+    if (budgetMode === "input") {
+      resolvedBudget = String(formData.get("budget") || "").trim();
+    } else if (budgetMode === "both") {
+      resolvedBudget =
+        budgetChoice === CUSTOM_BUDGET_SENTINEL
+          ? customBudget.trim()
+          : budgetChoice.trim();
+    } else if (budgetMode === "options") {
+      resolvedBudget = String(formData.get("budget") || "").trim();
+    }
+
     const payload = {
       name: String(formData.get("name") || ""),
       email: String(formData.get("email") || ""),
       project_type: String(formData.get("project") || ""),
-      budget: String(formData.get("budget") || ""),
+      budget: resolvedBudget,
       message: String(formData.get("message") || ""),
     };
 
@@ -66,6 +95,8 @@ export default function ContactSection({ settings }: Props) {
             "Thank you — your enquiry has been delivered to my studio inbox."
         );
         form.reset();
+        setBudgetChoice("");
+        setCustomBudget("");
       }
     } catch {
       setIsError(true);
@@ -231,35 +262,83 @@ export default function ContactSection({ settings }: Props) {
                 </div>
               </div>
 
-              <div className="form-row">
+              <div
+                className="form-row"
+                style={
+                  budgetMode === "hidden"
+                    ? { gridTemplateColumns: "1fr" }
+                    : undefined
+                }
+              >
                 <div className="field">
                   <label htmlFor="project">WHAT&apos;S THIS ABOUT?</label>
                   <select id="project" name="project" defaultValue="" required>
                     <option value="" disabled>
-                      Select a project type
+                      Select a service
                     </option>
-                    <option>Business Support & Administration</option>
-                    <option>Creative & Visual Design</option>
-                    <option>Custom Jersey / Apparel Design</option>
-                    <option>Website / Digital Solution</option>
-                    <option>Workflow Automation / AI</option>
-                    <option>Strategy & Collaboration</option>
-                    <option>Something else</option>
+                    {resolvedServices.map((service) => (
+                      <option key={service} value={service}>
+                        {service}
+                      </option>
+                    ))}
                   </select>
                 </div>
-                <div className="field">
-                  <label htmlFor="budget">ESTIMATED BUDGET</label>
-                  <select id="budget" name="budget" defaultValue="">
-                    <option value="" disabled>
-                      Select a range
-                    </option>
-                    <option>Under $500</option>
-                    <option>$500 – $1,500</option>
-                    <option>$1,500 – $5,000</option>
-                    <option>$5,000+</option>
-                    <option>Let&apos;s discuss</option>
-                  </select>
-                </div>
+
+                {budgetMode !== "hidden" && (
+                  <div className="field">
+                    <label htmlFor="budget">ESTIMATED BUDGET</label>
+                    {budgetMode === "input" ? (
+                      <input
+                        id="budget"
+                        name="budget"
+                        type="text"
+                        placeholder={budgetPlaceholder}
+                      />
+                    ) : budgetMode === "both" ? (
+                      <>
+                        <select
+                          id="budget"
+                          name="budget"
+                          value={budgetChoice}
+                          onChange={(e) => setBudgetChoice(e.target.value)}
+                        >
+                          <option value="" disabled>
+                            Select a range
+                          </option>
+                          {budgetOptions.map((range) => (
+                            <option key={range} value={range}>
+                              {range}
+                            </option>
+                          ))}
+                          <option value={CUSTOM_BUDGET_SENTINEL}>
+                            Custom amount…
+                          </option>
+                        </select>
+                        {budgetChoice === CUSTOM_BUDGET_SENTINEL && (
+                          <input
+                            type="text"
+                            aria-label="Custom estimated budget"
+                            value={customBudget}
+                            onChange={(e) => setCustomBudget(e.target.value)}
+                            placeholder={budgetPlaceholder}
+                            style={{ marginTop: 10 }}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <select id="budget" name="budget" defaultValue="">
+                        <option value="" disabled>
+                          Select a range
+                        </option>
+                        {budgetOptions.map((range) => (
+                          <option key={range} value={range}>
+                            {range}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="field">

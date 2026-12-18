@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
 import SocialIconSvg, { SOCIAL_ICON_OPTIONS } from "@/components/SocialIconSvg";
-import type { SiteSettings, SocialIconKey, SocialLink } from "@/lib/types";
+import type {
+  EnquiryBudgetMode,
+  SiteSettings,
+  SocialIconKey,
+  SocialLink,
+} from "@/lib/types";
 
 interface Props {
   settings: SiteSettings;
@@ -20,6 +25,8 @@ export default function SettingsTab({
   const [rolesText, setRolesText] = useState(settings.hero_roles.join(", "));
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [newServiceText, setNewServiceText] = useState("");
+  const [newBudgetText, setNewBudgetText] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -121,6 +128,80 @@ export default function SettingsTab({
     updateSocialLinks(socialLinks.filter((_, i) => i !== index));
   };
 
+  const serviceTypes = draft.enquiry_service_types || [];
+  const budgetOptions = draft.enquiry_budget_options || [];
+  const budgetMode: EnquiryBudgetMode = draft.enquiry_budget_mode || "options";
+
+  const addServiceType = () => {
+    const val = newServiceText.trim();
+    if (!val) return;
+    setDraft({
+      ...draft,
+      enquiry_service_types: [...serviceTypes, val],
+    });
+    setNewServiceText("");
+  };
+
+  const updateServiceType = (index: number, value: string) => {
+    setDraft({
+      ...draft,
+      enquiry_service_types: serviceTypes.map((s, i) =>
+        i === index ? value : s
+      ),
+    });
+  };
+
+  const moveServiceType = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= serviceTypes.length) return;
+    const next = [...serviceTypes];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    setDraft({ ...draft, enquiry_service_types: next });
+  };
+
+  const removeServiceType = (index: number) => {
+    setDraft({
+      ...draft,
+      enquiry_service_types: serviceTypes.filter((_, i) => i !== index),
+    });
+  };
+
+  const addBudgetOption = () => {
+    const val = newBudgetText.trim();
+    if (!val) return;
+    setDraft({
+      ...draft,
+      enquiry_budget_options: [...budgetOptions, val],
+    });
+    setNewBudgetText("");
+  };
+
+  const updateBudgetOption = (index: number, value: string) => {
+    setDraft({
+      ...draft,
+      enquiry_budget_options: budgetOptions.map((b, i) =>
+        i === index ? value : b
+      ),
+    });
+  };
+
+  const moveBudgetOption = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= budgetOptions.length) return;
+    const next = [...budgetOptions];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    setDraft({ ...draft, enquiry_budget_options: next });
+  };
+
+  const removeBudgetOption = (index: number) => {
+    setDraft({
+      ...draft,
+      enquiry_budget_options: budgetOptions.filter((_, i) => i !== index),
+    });
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -130,6 +211,12 @@ export default function SettingsTab({
         hero_roles: rolesText
           .split(",")
           .map((r) => r.trim())
+          .filter(Boolean),
+        enquiry_service_types: (draft.enquiry_service_types || [])
+          .map((s) => s.trim())
+          .filter(Boolean),
+        enquiry_budget_options: (draft.enquiry_budget_options || [])
+          .map((b) => b.trim())
           .filter(Boolean),
       };
       const res = await fetch("/api/admin/settings", {
@@ -472,6 +559,228 @@ export default function SettingsTab({
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Enquiry Form Options: Service Types & Budget Mode */}
+          <div className="cms-social-manager" style={{ marginBottom: 22 }}>
+            <div className="cms-social-manager-head">
+              <div>
+                <h3 style={{ margin: 0, font: "500 17px/1.2 Georgia, serif" }}>
+                  Enquiry Form — Services &amp; Budget
+                </h3>
+                <p
+                  style={{
+                    margin: "4px 0 0",
+                    fontSize: 12,
+                    color: "rgba(247,243,236,.55)",
+                  }}
+                >
+                  Customize the service dropdown options and choose whether
+                  visitors pick from your budget ranges, type their own amount,
+                  or both.
+                </p>
+              </div>
+            </div>
+
+            {/* Service Types Manager */}
+            <div className="cms-field" style={{ marginTop: 14 }}>
+              <label>
+                Types of Services ({serviceTypes.length}) — Shown in “What&apos;s
+                this about?”
+              </label>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
+                  marginBottom: 10,
+                }}
+              >
+                {serviceTypes.map((service, idx) => (
+                  <div
+                    key={`service-${idx}`}
+                    style={{ display: "flex", gap: 6, alignItems: "center" }}
+                  >
+                    <input
+                      aria-label={`Service option ${idx + 1}`}
+                      value={service}
+                      onChange={(e) => updateServiceType(idx, e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-sm"
+                      disabled={idx === 0}
+                      aria-label={`Move service ${idx + 1} up`}
+                      onClick={() => moveServiceType(idx, -1)}
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-sm"
+                      disabled={idx === serviceTypes.length - 1}
+                      aria-label={`Move service ${idx + 1} down`}
+                      onClick={() => moveServiceType(idx, 1)}
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-sm cms-btn-danger"
+                      aria-label={`Remove ${service || `service ${idx + 1}`}`}
+                      onClick={() => removeServiceType(idx)}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  value={newServiceText}
+                  onChange={(e) => setNewServiceText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addServiceType();
+                    }
+                  }}
+                  placeholder="Add a new service type (e.g. Brand Consulting)"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-sm cms-btn-gold"
+                  onClick={addServiceType}
+                >
+                  <Plus size={13} /> Add Service
+                </button>
+              </div>
+            </div>
+
+            {/* Budget Input Mode */}
+            <div className="cms-field" style={{ marginTop: 18 }}>
+              <label>Estimated Budget Field Mode</label>
+              <div className="cms-pill-row">
+                {(
+                  [
+                    { value: "options", label: "Pick from Options" },
+                    { value: "input", label: "User Free Input" },
+                    { value: "both", label: "Options + Custom Input" },
+                    { value: "hidden", label: "Hide Budget Field" },
+                  ] as { value: EnquiryBudgetMode; label: string }[]
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`cms-chip ${
+                      budgetMode === opt.value ? "is-active" : ""
+                    }`}
+                    onClick={() =>
+                      setDraft({ ...draft, enquiry_budget_mode: opt.value })
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Budget Options Manager (shown for "options" and "both") */}
+            {(budgetMode === "options" || budgetMode === "both") && (
+              <div className="cms-field" style={{ marginTop: 14 }}>
+                <label>Budget Options ({budgetOptions.length})</label>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                    marginBottom: 10,
+                  }}
+                >
+                  {budgetOptions.map((amount, idx) => (
+                    <div
+                      key={`budget-${idx}`}
+                      style={{ display: "flex", gap: 6, alignItems: "center" }}
+                    >
+                      <input
+                        aria-label={`Budget option ${idx + 1}`}
+                        value={amount}
+                        onChange={(e) =>
+                          updateBudgetOption(idx, e.target.value)
+                        }
+                        style={{ flex: 1 }}
+                      />
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-sm"
+                        disabled={idx === 0}
+                        aria-label={`Move budget option ${idx + 1} up`}
+                        onClick={() => moveBudgetOption(idx, -1)}
+                      >
+                        <ArrowUp size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-sm"
+                        disabled={idx === budgetOptions.length - 1}
+                        aria-label={`Move budget option ${idx + 1} down`}
+                        onClick={() => moveBudgetOption(idx, 1)}
+                      >
+                        <ArrowDown size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-sm cms-btn-danger"
+                        aria-label={`Remove ${amount || `budget option ${idx + 1}`}`}
+                        onClick={() => removeBudgetOption(idx)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    value={newBudgetText}
+                    onChange={(e) => setNewBudgetText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addBudgetOption();
+                      }
+                    }}
+                    placeholder="Add a budget range (e.g. MVR 5,000 – 15,000)"
+                    style={{ flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    className="cms-btn cms-btn-sm cms-btn-gold"
+                    onClick={addBudgetOption}
+                  >
+                    <Plus size={13} /> Add Option
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Placeholder for User Input (shown for "input" and "both") */}
+            {(budgetMode === "input" || budgetMode === "both") && (
+              <div className="cms-field" style={{ marginTop: 14, marginBottom: 0 }}>
+                <label>Custom Budget Input Placeholder</label>
+                <input
+                  value={draft.enquiry_budget_placeholder || ""}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      enquiry_budget_placeholder: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. MVR 10,000 or $1,000"
+                />
+              </div>
+            )}
           </div>
 
           {/* Customizable Social Links Manager */}
