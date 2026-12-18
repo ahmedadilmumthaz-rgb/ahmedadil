@@ -100,6 +100,8 @@ function requireR2(): { client: S3Client; config: R2Config } {
       region: config.region,
       endpoint: config.endpoint, // e.g. https://cdn.example.com/s3
       forcePathStyle: true, // REQUIRED for r2storage
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,
