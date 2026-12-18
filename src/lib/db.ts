@@ -6,6 +6,8 @@ import { hashPassword } from "./password";
 import { matchKnownMaldivesLocation } from "./locations";
 import type {
   Enquiry,
+  GalleryAspect,
+  GalleryItem,
   HeroAction,
   HeroState,
   Project,
@@ -133,6 +135,20 @@ function initializeSchema(db: Database.Database) {
       message TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS gallery_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      caption TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'Creative',
+      image_url TEXT NOT NULL,
+      aspect TEXT NOT NULL DEFAULT 'landscape',
+      featured INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      published INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
 
@@ -317,6 +333,98 @@ const DEFAULT_PROJECTS = [
     live_url: "",
     repo_url: "",
     sort_order: 5,
+  },
+];
+
+const DEFAULT_GALLERY_ITEMS: {
+  title: string;
+  caption: string;
+  category: string;
+  image_url: string;
+  aspect: GalleryAspect;
+  featured: number;
+  sort_order: number;
+}[] = [
+  {
+    title: "Golden Hour over Nellaidhoo",
+    caption: "Warm dusk light stretching across the lagoon and palm silhouette.",
+    category: "Atmosphere",
+    image_url: "/images/backdrops/sunset-clear.jpg",
+    aspect: "wide",
+    featured: 1,
+    sort_order: 1,
+  },
+  {
+    title: "Late-Night Architecture",
+    caption: "Quiet studio focus turning product ideas into living software.",
+    category: "Digital Craft",
+    image_url: "/images/hero/coding.jpg",
+    aspect: "landscape",
+    featured: 1,
+    sort_order: 2,
+  },
+  {
+    title: "Island Workspace",
+    caption: "Working remotely where ocean breeze meets disciplined execution.",
+    category: "Island Life",
+    image_url: "/images/hero/remote.jpg",
+    aspect: "landscape",
+    featured: 1,
+    sort_order: 3,
+  },
+  {
+    title: "Ideas in Motion",
+    caption: "Sketching concepts, business frameworks, and visual direction.",
+    category: "Creative",
+    image_url: "/images/hero/planning.jpg",
+    aspect: "landscape",
+    featured: 1,
+    sort_order: 4,
+  },
+  {
+    title: "Starlit Reef Horizon",
+    caption: "Clear tropical night sky above calm Maldivian waters.",
+    category: "Atmosphere",
+    image_url: "/images/backdrops/night-clear.jpg",
+    aspect: "landscape",
+    featured: 1,
+    sort_order: 5,
+  },
+  {
+    title: "Evening Kickoff",
+    caption: "Community football under island floodlights after hours.",
+    category: "Island Life",
+    image_url: "/images/hero/football.jpg",
+    aspect: "landscape",
+    featured: 0,
+    sort_order: 6,
+  },
+  {
+    title: "First Light at Dawn",
+    caption: "Soft morning amber breaking over an empty turquoise shore.",
+    category: "Atmosphere",
+    image_url: "/images/backdrops/dawn-clear.jpg",
+    aspect: "wide",
+    featured: 0,
+    sort_order: 7,
+  },
+  {
+    title: "Out on the Horizon",
+    caption: "Saltwater reset far from notifications and screens.",
+    category: "Island Life",
+    image_url: "/images/hero/fishing.jpg",
+    aspect: "wide",
+    featured: 0,
+    sort_order: 8,
+  },
+  {
+    title: "Coffee & Notes",
+    caption: "Pause, reflect, and refine the details that make work memorable.",
+    category: "Creative",
+    image_url: "/images/hero/coffee.jpg",
+    aspect: "landscape",
+    featured: 0,
+    sort_order: 9,
   },
 ];
 
@@ -595,6 +703,23 @@ function seedDefaults(db: Database.Database) {
     const tx = db.transaction(() => {
       for (const p of DEFAULT_PROJECTS) {
         insertProject.run({ ...p, tags_json: JSON.stringify(p.tags) });
+      }
+    });
+    tx();
+  }
+
+  const galleryCount = db
+    .prepare("SELECT COUNT(*) as count FROM gallery_items")
+    .get() as { count: number };
+  if (galleryCount.count === 0) {
+    const insertGallery = db.prepare(`
+      INSERT INTO gallery_items
+      (title, caption, category, image_url, aspect, featured, sort_order, published)
+      VALUES (@title, @caption, @category, @image_url, @aspect, @featured, @sort_order, 1)
+    `);
+    const tx = db.transaction(() => {
+      for (const item of DEFAULT_GALLERY_ITEMS) {
+        insertGallery.run(item);
       }
     });
     tx();
@@ -1091,6 +1216,117 @@ export function updateProject(
 export function deleteProject(id: number): boolean {
   const db = ensureDb();
   const info = db.prepare("DELETE FROM projects WHERE id = ?").run(id);
+  return info.changes > 0;
+}
+
+export function getGalleryItems(options?: {
+  includeDrafts?: boolean;
+  featuredOnly?: boolean;
+  limit?: number;
+}): GalleryItem[] {
+  const db = ensureDb();
+  const clauses: string[] = [];
+  if (!options?.includeDrafts) {
+    clauses.push("published = 1");
+  }
+  if (options?.featuredOnly) {
+    clauses.push("featured = 1");
+  }
+  const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+  const limitSql =
+    options?.limit && options.limit > 0 ? `LIMIT ${Math.floor(options.limit)}` : "";
+  return db
+    .prepare(
+      `SELECT * FROM gallery_items ${where} ORDER BY sort_order ASC, id DESC ${limitSql}`
+    )
+    .all() as GalleryItem[];
+}
+
+export function getGalleryItemById(id: number): GalleryItem | undefined {
+  const db = ensureDb();
+  return db
+    .prepare("SELECT * FROM gallery_items WHERE id = ?")
+    .get(id) as GalleryItem | undefined;
+}
+
+export function createGalleryItem(input: {
+  title: string;
+  caption?: string;
+  category?: string;
+  image_url: string;
+  aspect?: GalleryAspect;
+  featured?: number;
+  sort_order?: number;
+  published?: number;
+}): GalleryItem {
+  const db = ensureDb();
+  const maxOrder = db
+    .prepare("SELECT COALESCE(MAX(sort_order), 0) as m FROM gallery_items")
+    .get() as { m: number };
+  const validAspects: GalleryAspect[] = ["landscape", "wide", "square", "portrait"];
+  const aspect: GalleryAspect =
+    input.aspect && validAspects.includes(input.aspect)
+      ? input.aspect
+      : "landscape";
+  const result = db
+    .prepare(`
+      INSERT INTO gallery_items
+      (title, caption, category, image_url, aspect, featured, sort_order, published)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    .run(
+      input.title.trim(),
+      (input.caption ?? "").trim(),
+      (input.category ?? "Creative").trim() || "Creative",
+      input.image_url.trim(),
+      aspect,
+      input.featured ?? 1,
+      input.sort_order ?? maxOrder.m + 1,
+      input.published ?? 1
+    );
+  return getGalleryItemById(Number(result.lastInsertRowid))!;
+}
+
+export function updateGalleryItem(
+  id: number,
+  input: Partial<Omit<GalleryItem, "id" | "created_at" | "updated_at">>
+): GalleryItem | undefined {
+  const db = ensureDb();
+  const existing = getGalleryItemById(id);
+  if (!existing) return undefined;
+  const cleaned = Object.fromEntries(
+    Object.entries(input).filter(([, v]) => v !== undefined)
+  );
+  const merged = { ...existing, ...cleaned };
+  const validAspects: GalleryAspect[] = ["landscape", "wide", "square", "portrait"];
+  const aspect: GalleryAspect = validAspects.includes(
+    merged.aspect as GalleryAspect
+  )
+    ? (merged.aspect as GalleryAspect)
+    : existing.aspect;
+
+  db.prepare(`
+    UPDATE gallery_items
+    SET title = ?, caption = ?, category = ?, image_url = ?, aspect = ?,
+        featured = ?, sort_order = ?, published = ?, updated_at = datetime('now')
+    WHERE id = ?
+  `).run(
+    String(merged.title).trim(),
+    String(merged.caption ?? "").trim(),
+    String(merged.category ?? "Creative").trim() || "Creative",
+    String(merged.image_url).trim(),
+    aspect,
+    Number(merged.featured) ? 1 : 0,
+    Number(merged.sort_order) || 0,
+    Number(merged.published) ? 1 : 0,
+    id
+  );
+  return getGalleryItemById(id);
+}
+
+export function deleteGalleryItem(id: number): boolean {
+  const db = ensureDb();
+  const info = db.prepare("DELETE FROM gallery_items WHERE id = ?").run(id);
   return info.changes > 0;
 }
 

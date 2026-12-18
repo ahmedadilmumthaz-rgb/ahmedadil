@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  getGalleryItems,
   getHeroActions,
   getHeroState,
   getProjects,
@@ -18,6 +19,7 @@ export async function GET() {
   const activeAction =
     actions.find((a) => a.id === rawHeroState.active_action_id) ?? actions[0];
   const projects = getProjects(false);
+  const gallery = getGalleryItems({ includeDrafts: false });
   const weather = await resolveHeroWeather(rawHeroState);
 
   return NextResponse.json({
@@ -26,6 +28,7 @@ export async function GET() {
     actions,
     activeAction,
     projects,
+    gallery,
     weather,
   });
 }

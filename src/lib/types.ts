@@ -61,6 +61,22 @@ export interface Project {
   updated_at: string;
 }
 
+export type GalleryAspect = "landscape" | "wide" | "square" | "portrait";
+
+export interface GalleryItem {
+  id: number;
+  title: string;
+  caption: string;
+  category: string;
+  image_url: string;
+  aspect: GalleryAspect;
+  featured: number;
+  sort_order: number;
+  published: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export type SocialIconKey =
   | "github"
   | "linkedin"
@@ -167,5 +183,6 @@ export interface PortfolioPayload {
   actions: HeroAction[];
   activeAction: HeroAction;
   projects: Project[];
+  gallery: GalleryItem[];
   weather: WeatherSnapshot;
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { deleteProject, updateProject } from "@/lib/db";
+import { deleteProject, getProjectById, updateProject } from "@/lib/db";
+import { deleteObject, extractR2KeyFromUrl } from "@/lib/r2";
 
 export async function PATCH(
   request: Request,
@@ -53,6 +54,15 @@ export async function DELETE(
   if (!Number.isFinite(numericId)) {
     return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
   }
+  const existing = getProjectById(numericId);
   const ok = deleteProject(numericId);
+  if (ok && existing) {
+    const r2Key = extractR2KeyFromUrl(existing.image_url);
+    if (r2Key) {
+      deleteObject(r2Key).catch((err) =>
+        console.error("[project:deleteObject]", err)
+      );
+    }
+  }
   return NextResponse.json({ ok });
 }

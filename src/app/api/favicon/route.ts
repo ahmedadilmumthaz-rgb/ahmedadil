@@ -19,6 +19,11 @@ export async function GET() {
   const settings = getSiteSettings();
   const logoUrl = (settings.brand_logo_url || "").trim();
 
+  // If hosted on r2storage / external CDN URL, redirect to the public logo asset
+  if (/^https?:\/\//i.test(logoUrl)) {
+    return NextResponse.redirect(logoUrl, 307);
+  }
+
   // If uploaded locally under /api/uploads/, /uploads/, or /images/, stream the exact file
   if (logoUrl.startsWith("/")) {
     const normalizedUrl = logoUrl.startsWith("/api/uploads/")

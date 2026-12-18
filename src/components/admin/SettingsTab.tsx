@@ -30,6 +30,7 @@ export default function SettingsTab({
     try {
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("folder", "brand");
       const res = await fetch("/api/admin/upload", {
         method: "POST",
         body: fd,

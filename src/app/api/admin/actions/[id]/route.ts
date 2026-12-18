@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { deleteHeroAction, updateHeroAction } from "@/lib/db";
+import {
+  deleteHeroAction,
+  getHeroActionById,
+  updateHeroAction,
+} from "@/lib/db";
+import { deleteObject, extractR2KeyFromUrl } from "@/lib/r2";
 
 export async function PATCH(
   request: Request,
@@ -44,12 +49,21 @@ export async function DELETE(
   if (!Number.isFinite(numericId)) {
     return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
   }
+  const existing = getHeroActionById(numericId);
   const ok = deleteHeroAction(numericId);
   if (!ok) {
     return NextResponse.json(
       { error: "Cannot delete the last remaining hero action." },
       { status: 400 }
     );
+  }
+  if (existing) {
+    const r2Key = extractR2KeyFromUrl(existing.image_url);
+    if (r2Key) {
+      deleteObject(r2Key).catch((err) =>
+        console.error("[action:deleteObject]", err)
+      );
+    }
   }
   return NextResponse.json({ ok: true });
 }

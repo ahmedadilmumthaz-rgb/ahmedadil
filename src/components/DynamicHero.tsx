@@ -247,6 +247,7 @@ export default function DynamicHero({
         <nav className="nav" aria-label="Main navigation">
           <a href="#work">Selected work</a>
           <a href="#about">About</a>
+          <a href="#gallery">Gallery</a>
           <a className="nav-cta" href="#contact">
             Let&apos;s talk ↗
           </a>

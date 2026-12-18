@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ExternalLink,
   FolderKanban,
+  Images,
   Inbox,
   LogOut,
   Settings,
@@ -13,10 +14,12 @@ import {
 } from "lucide-react";
 import HeroStudioTab from "./HeroStudioTab";
 import ProjectsTab from "./ProjectsTab";
+import GalleryTab from "./GalleryTab";
 import EnquiriesTab from "./EnquiriesTab";
 import SettingsTab from "./SettingsTab";
 import type {
   Enquiry,
+  GalleryItem,
   HeroAction,
   HeroState,
   Project,
@@ -29,27 +32,37 @@ interface Props {
   initialHeroState: HeroState;
   initialActions: HeroAction[];
   initialProjects: Project[];
+  initialGallery: GalleryItem[];
   initialSettings: SiteSettings;
   initialEnquiries: Enquiry[];
   initialWeather: WeatherSnapshot;
+  storageStatus: {
+    storage: "r2" | "local";
+    configured: boolean;
+    bucket: string | null;
+    publicHost: string | null;
+  };
 }
 
-type TabKey = "hero" | "projects" | "enquiries" | "settings";
+type TabKey = "hero" | "projects" | "gallery" | "enquiries" | "settings";
 
 export default function AdminDashboard({
   user,
   initialHeroState,
   initialActions,
   initialProjects,
+  initialGallery,
   initialSettings,
   initialEnquiries,
   initialWeather,
+  storageStatus,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("hero");
   const [heroState, setHeroState] = useState(initialHeroState);
   const [actions, setActions] = useState(initialActions);
   const [projects, setProjects] = useState(initialProjects);
+  const [gallery, setGallery] = useState(initialGallery);
   const [settings, setSettings] = useState(initialSettings);
   const [enquiries, setEnquiries] = useState(initialEnquiries);
   const [weather, setWeather] = useState(initialWeather);
@@ -125,6 +138,19 @@ export default function AdminDashboard({
 
           <button
             type="button"
+            className={`cms-nav-btn ${tab === "gallery" ? "is-active" : ""}`}
+            onClick={() => setTab("gallery")}
+          >
+            <span className="cms-nav-left">
+              <Images size={16} /> Gallery
+            </span>
+            <span style={{ fontSize: 11, opacity: 0.55 }}>
+              {gallery.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             className={`cms-nav-btn ${tab === "enquiries" ? "is-active" : ""}`}
             onClick={() => setTab("enquiries")}
           >
@@ -148,6 +174,22 @@ export default function AdminDashboard({
         </nav>
 
         <div className="cms-sidebar-footer">
+          <div
+            style={{
+              fontSize: 11,
+              color: storageStatus.configured
+                ? "#86efac"
+                : "rgba(247,243,236,.52)",
+              padding: "0 4px 2px",
+            }}
+          >
+            Storage:{" "}
+            <strong>
+              {storageStatus.configured
+                ? `r2storage (${storageStatus.bucket})`
+                : "Local Disk"}
+            </strong>
+          </div>
           <div style={{ fontSize: 11, color: "rgba(247,243,236,.48)", padding: "0 4px 4px" }}>
             Signed in as <strong style={{ color: "#f7f3ec" }}>{user.email}</strong>
           </div>
@@ -173,9 +215,11 @@ export default function AdminDashboard({
                 ? "Dynamic Hero Studio"
                 : tab === "projects"
                   ? "Projects Showcase"
-                  : tab === "enquiries"
-                    ? "Enquiries Inbox"
-                    : "Site & About Settings"}
+                  : tab === "gallery"
+                    ? "Visual Gallery"
+                    : tab === "enquiries"
+                      ? "Enquiries Inbox"
+                      : "Site & About Settings"}
             </h1>
           </div>
         </header>
@@ -219,6 +263,14 @@ export default function AdminDashboard({
           <ProjectsTab
             projects={projects}
             onProjectsChange={setProjects}
+            notify={notify}
+          />
+        )}
+
+        {tab === "gallery" && (
+          <GalleryTab
+            items={gallery}
+            onItemsChange={setGallery}
             notify={notify}
           />
         )}

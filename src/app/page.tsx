@@ -1,8 +1,10 @@
 import DynamicHero from "@/components/DynamicHero";
 import ProjectShowcase from "@/components/ProjectShowcase";
 import AboutSection from "@/components/AboutSection";
+import GalleryPreview from "@/components/GalleryPreview";
 import ContactSection from "@/components/ContactSection";
 import {
+  getGalleryItems,
   getHeroActions,
   getHeroState,
   getProjects,
@@ -20,6 +22,10 @@ export default async function HomePage() {
   const activeAction =
     actions.find((a) => a.id === rawHeroState.active_action_id) ?? actions[0];
   const projects = getProjects(false);
+  const allGallery = getGalleryItems({ includeDrafts: false });
+  const featuredGallery = allGallery.filter((g) => g.featured === 1).slice(0, 6);
+  const previewGallery =
+    featuredGallery.length > 0 ? featuredGallery : allGallery.slice(0, 5);
   const weather = await resolveHeroWeather(rawHeroState);
 
   return (
@@ -38,6 +44,7 @@ export default async function HomePage() {
         intro={settings.work_intro}
       />
       <AboutSection settings={settings} />
+      <GalleryPreview items={previewGallery} totalCount={allGallery.length} />
       <ContactSection settings={settings} />
     </>
   );

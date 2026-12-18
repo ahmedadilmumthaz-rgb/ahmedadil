@@ -183,7 +183,7 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-> **Note on SSE & Uploads:** The provided Nginx template already sets `client_max_body_size 12M` (for CMS artwork/project uploads up to 8MB) and disables buffering on `/api/mobile/stream` so real-time Server-Sent Events work smoothly through Cloudflare & Nginx.
+> **Note on SSE & Uploads:** The provided Nginx template already sets `client_max_body_size 25M` (for CMS artwork, gallery, logo, and project uploads up to 20MB) and disables buffering on `/api/mobile/stream` so real-time Server-Sent Events work smoothly through Cloudflare & Nginx.
 
 ---
 
@@ -215,11 +215,32 @@ sudo ufw status
 
 ---
 
-## 10. Updating & Backing Up Data
+## 10. Object Storage (`r2storage` — Optional / Recommended)
 
-All CMS content lives in two paths:
-- `data/portfolio.db` (SQLite database — actions, settings, projects, enquiries)
-- `public/uploads/` (uploaded character cutouts & project cover images)
+To store all CMS uploads (hero action cutouts, gallery images, project covers, and brand logo/favicon) on a hosted **r2storage** (S3/R2-compatible) instance instead of local disk, add these variables to `.env.production` (or `.env.local` for local dev):
+
+```env
+R2_ENDPOINT=https://cdn.example.com/s3
+R2_PUBLIC_URL=https://cdn.example.com
+R2_REGION=us-east-1
+R2_ACCESS_KEY_ID=r2_your_access_key_id
+R2_SECRET_ACCESS_KEY=your_secret_access_key
+R2_BUCKET=your-bucket-name
+```
+
+- **`R2_ENDPOINT`** must end in `/s3` (the app enforces `forcePathStyle: true` and SigV4).
+- **`R2_PUBLIC_URL`** is the base CDN origin **without** `/s3` or the bucket name. Mark the bucket **Public** in your `r2storage` panel so assets serve cleanly at `${R2_PUBLIC_URL}/s3/${R2_BUCKET}/uploads/...`.
+- Uploaded objects are automatically organized under `uploads/characters/`, `uploads/gallery/`, `uploads/projects/`, and `uploads/brand/`, and deleting an item in the CMS automatically cleans up its object in `r2storage`.
+- Presigned direct browser uploads are also available at `POST /api/admin/upload/presign` (set your bucket's `corsOrigins` in `r2storage` to your domain if using direct browser `PUT`).
+- Check active storage anytime via `curl http://127.0.0.1:3000/api/health` (`"storage": "r2"` vs `"local"`).
+
+---
+
+## 11. Updating & Backing Up Data
+
+All CMS content lives in:
+- `data/portfolio.db` (SQLite database — actions, settings, projects, gallery, enquiries)
+- Your configured `r2storage` bucket (or `public/uploads/` if using local fallback storage)
 
 ### Daily Backup Example (cron)
 ```bash

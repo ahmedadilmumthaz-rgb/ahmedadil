@@ -42,6 +42,7 @@ export default function ProjectsTab({
     try {
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("folder", "projects");
       const res = await fetch("/api/admin/upload", {
         method: "POST",
         body: fd,
