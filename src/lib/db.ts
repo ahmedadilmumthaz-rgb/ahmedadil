@@ -10,9 +10,9 @@ import type {
   GalleryItem,
   HeroAction,
   HeroState,
+  ManualTimeOfDay,
   Project,
   SiteSettings,
-  TimeOfDay,
   WeatherCondition,
   WeatherMode,
 } from "./types";
@@ -89,8 +89,9 @@ function initializeSchema(db: Database.Database) {
       action_expires_at TEXT NOT NULL DEFAULT '',
       custom_caption TEXT NOT NULL DEFAULT '',
       weather_mode TEXT NOT NULL DEFAULT 'auto',
-      manual_time_of_day TEXT NOT NULL DEFAULT 'sunset',
+      manual_time_of_day TEXT NOT NULL DEFAULT 'auto',
       manual_weather TEXT NOT NULL DEFAULT 'clear',
+      weather_expires_at TEXT NOT NULL DEFAULT '',
       location_name TEXT NOT NULL DEFAULT 'Malé, Maldives',
       latitude REAL NOT NULL DEFAULT 4.1755,
       longitude REAL NOT NULL DEFAULT 73.5093,
@@ -161,6 +162,7 @@ function initializeSchema(db: Database.Database) {
   ensureColumn(db, "hero_state", "action_expires_at", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "hero_state", "webhook_token", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "hero_state", "enquiry_webhook_url", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "hero_state", "weather_expires_at", "TEXT NOT NULL DEFAULT ''");
 }
 
 const DEFAULT_ACTIONS = [
@@ -969,12 +971,16 @@ export function deleteHeroAction(id: number): boolean {
 
 export function getHeroState(): HeroState {
   const db = ensureDb();
-  const row = db
+  let row = db
     .prepare("SELECT * FROM hero_state WHERE id = 1")
     .get() as HeroState;
 
+  if (!row) return row;
+
+  let mutated = false;
+
   // Auto-revert expired temporary action back to fallback_action_id
-  if (row && row.action_expires_at) {
+  if (row.action_expires_at) {
     const expiryMs = Date.parse(row.action_expires_at);
     if (Number.isFinite(expiryMs) && Date.now() >= expiryMs) {
       const targetId =
@@ -989,10 +995,29 @@ export function getHeroState(): HeroState {
             updated_at = datetime('now')
         WHERE id = 1
       `).run(targetId);
-      return db
-        .prepare("SELECT * FROM hero_state WHERE id = 1")
-        .get() as HeroState;
+      mutated = true;
     }
+  }
+
+  // Auto-revert expired manual weather override back to live auto weather
+  if (row.weather_mode === "manual" && row.weather_expires_at) {
+    const weatherExpiryMs = Date.parse(row.weather_expires_at);
+    if (Number.isFinite(weatherExpiryMs) && Date.now() >= weatherExpiryMs) {
+      db.prepare(`
+        UPDATE hero_state
+        SET weather_mode = 'auto',
+            weather_expires_at = '',
+            updated_at = datetime('now')
+        WHERE id = 1
+      `).run();
+      mutated = true;
+    }
+  }
+
+  if (mutated) {
+    row = db
+      .prepare("SELECT * FROM hero_state WHERE id = 1")
+      .get() as HeroState;
   }
   return row;
 }
@@ -1003,8 +1028,9 @@ export function updateHeroState(input: {
   action_expires_at?: string;
   custom_caption?: string;
   weather_mode?: WeatherMode;
-  manual_time_of_day?: TimeOfDay;
+  manual_time_of_day?: ManualTimeOfDay;
   manual_weather?: WeatherCondition;
+  weather_expires_at?: string;
   location_name?: string;
   latitude?: number;
   longitude?: number;
@@ -1026,6 +1052,7 @@ export function updateHeroState(input: {
         weather_mode = ?,
         manual_time_of_day = ?,
         manual_weather = ?,
+        weather_expires_at = ?,
         location_name = ?,
         latitude = ?,
         longitude = ?,
@@ -1041,6 +1068,7 @@ export function updateHeroState(input: {
     next.weather_mode,
     next.manual_time_of_day,
     next.manual_weather,
+    next.weather_expires_at ?? "",
     next.location_name,
     next.latitude,
     next.longitude,

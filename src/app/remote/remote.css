@@ -33,10 +33,19 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid rgba(255, 218, 138, 0.75);
+  overflow: hidden;
   display: grid;
   place-items: center;
   font: 17px Georgia, serif;
   color: #ffda8a;
+}
+
+.remote-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  display: block;
 }
 
 .remote-brand strong {
@@ -155,6 +164,140 @@
 .remote-stage-meta {
   font-size: 10px;
   color: rgba(247, 243, 236, 0.65);
+}
+
+/* 1-Tap Weather Override Card */
+.remote-weather-card {
+  border: 1px solid rgba(255, 224, 174, 0.14);
+  border-radius: 18px;
+  padding: 13px;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.032);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.remote-weather-card.is-override {
+  border-color: rgba(240, 183, 68, 0.48);
+  background: rgba(240, 183, 68, 0.055);
+}
+
+.remote-weather-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.remote-weather-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.remote-weather-title > span:first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(247, 243, 236, 0.72);
+}
+
+.remote-weather-badge {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(155, 204, 145, 0.12);
+  border: 1px solid rgba(155, 204, 145, 0.3);
+  color: #c7e2be;
+}
+
+.remote-weather-badge.is-manual {
+  background: rgba(240, 183, 68, 0.18);
+  border-color: rgba(240, 183, 68, 0.5);
+  color: #ffda8a;
+}
+
+.remote-weather-tune {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(247, 243, 236, 0.72);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.remote-weather-tune.is-open {
+  border-color: rgba(240, 183, 68, 0.52);
+  color: #ffda8a;
+  background: rgba(240, 183, 68, 0.12);
+}
+
+.remote-weather-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.remote-weather-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 14, 24, 0.72);
+  color: rgba(247, 243, 236, 0.78);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.remote-weather-pill:active {
+  transform: scale(0.95);
+}
+
+.remote-weather-pill.is-active {
+  border-color: #f0b744;
+  background: rgba(240, 183, 68, 0.2);
+  color: #ffda8a;
+  box-shadow: 0 4px 16px rgba(240, 183, 68, 0.16);
+}
+
+.remote-weather-drawer {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 224, 174, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.remote-weather-row small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(247, 243, 236, 0.52);
+  margin-bottom: 6px;
+}
+
+.remote-weather-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* Duration Strip */

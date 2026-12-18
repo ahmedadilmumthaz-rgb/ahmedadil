@@ -9,7 +9,11 @@ import {
 import { resolveHeroWeather, clearWeatherCache } from "@/lib/weather";
 import { geocodeLocation } from "@/lib/locations";
 import { publishMobileEvent } from "@/lib/events";
-import type { TimeOfDay, WeatherCondition, WeatherMode } from "@/lib/types";
+import type {
+  ManualTimeOfDay,
+  WeatherCondition,
+  WeatherMode,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +43,9 @@ export async function PATCH(request: Request) {
       apply_default_duration?: boolean;
       custom_caption?: string;
       weather_mode?: WeatherMode;
-      manual_time_of_day?: TimeOfDay;
+      manual_time_of_day?: ManualTimeOfDay;
       manual_weather?: WeatherCondition;
+      weather_expires_at?: string;
       location_name?: string;
       latitude?: number;
       longitude?: number;
@@ -116,6 +121,10 @@ export async function PATCH(request: Request) {
       weather_mode: body.weather_mode,
       manual_time_of_day: body.manual_time_of_day,
       manual_weather: body.manual_weather,
+      weather_expires_at:
+        body.weather_mode === "auto"
+          ? ""
+          : body.weather_expires_at,
       location_name: body.location_name,
       latitude: resolvedLat,
       longitude: resolvedLon,

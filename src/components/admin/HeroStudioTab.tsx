@@ -30,7 +30,7 @@ import ActionEditorModal, { type ActionFormData } from "./ActionEditorModal";
 import type {
   HeroAction,
   HeroState,
-  TimeOfDay,
+  ManualTimeOfDay,
   WeatherCondition,
   WeatherMode,
   WeatherSnapshot,
@@ -45,7 +45,8 @@ interface Props {
   notify: (msg: string) => void;
 }
 
-const TIMES: { value: TimeOfDay; label: string }[] = [
+const TIMES: { value: ManualTimeOfDay; label: string }[] = [
+  { value: "auto", label: "Auto Clock" },
   { value: "dawn", label: "Dawn" },
   { value: "day", label: "Daylight" },
   { value: "sunset", label: "Golden Hour" },

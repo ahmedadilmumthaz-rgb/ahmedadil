@@ -2,6 +2,7 @@ import {
   getEnquiries,
   getHeroActions,
   getHeroState,
+  getSiteSettings,
 } from "@/lib/db";
 import { resolveHeroWeather } from "@/lib/weather";
 import { resolveBackdropSrc } from "@/lib/backdrops";
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
 
   const origin = getPublicOrigin(request);
   const state = getHeroState();
+  const settings = getSiteSettings();
   const actions = getHeroActions(false);
   const weather = await resolveHeroWeather(state);
   const enquiries = getEnquiries();
@@ -60,10 +62,16 @@ export async function GET(request: Request) {
       effectiveCaption:
         state.custom_caption.trim() || activeAction?.caption || "",
       weatherMode: state.weather_mode,
+      manualWeather: state.manual_weather,
+      manualTimeOfDay: state.manual_time_of_day || "auto",
+      weatherExpiresAt: state.weather_expires_at || null,
       locationName: state.location_name,
       latitude: state.latitude,
       longitude: state.longitude,
       backdropUrl: toAbsoluteAssetUrl(backdropPath, origin),
+      brandLogoUrl: settings.brand_logo_url
+        ? toAbsoluteAssetUrl(settings.brand_logo_url, origin)
+        : null,
       activeAction,
     },
     weather,

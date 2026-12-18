@@ -4,14 +4,26 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Clock,
+  Cloud,
+  CloudLightning,
+  CloudRain,
   Inbox,
   KeyRound,
   Mail,
+  Radio,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
+  Sun,
   Trash2,
 } from "lucide-react";
-import type { Enquiry, WeatherSnapshot } from "@/lib/types";
+import type {
+  Enquiry,
+  ManualTimeOfDay,
+  WeatherCondition,
+  WeatherMode,
+  WeatherSnapshot,
+} from "@/lib/types";
 import "./remote.css";
 
 interface MobileAction {
@@ -32,8 +44,13 @@ interface BootstrapPayload {
     actionExpiresAt: string | null;
     customCaption: string;
     effectiveCaption: string;
+    weatherMode: WeatherMode;
+    manualWeather: WeatherCondition;
+    manualTimeOfDay: ManualTimeOfDay;
+    weatherExpiresAt: string | null;
     locationName: string;
     backdropUrl: string;
+    brandLogoUrl?: string | null;
     activeAction: MobileAction | null;
   };
   weather: WeatherSnapshot;
@@ -47,13 +64,63 @@ interface BootstrapPayload {
 
 const STORAGE_KEY = "ahmed_mobile_api_token";
 
-const DURATION_MODES: { value: "default" | "permanent" | "30" | "60" | "120"; label: string }[] = [
+const DURATION_MODES: {
+  value: "default" | "permanent" | "30" | "60" | "120";
+  label: string;
+}[] = [
   { value: "default", label: "Auto Timer" },
   { value: "permanent", label: "Permanent" },
   { value: "30", label: "30m" },
   { value: "60", label: "1h" },
   { value: "120", label: "2h" },
 ];
+
+const WEATHER_BUTTONS: {
+  value: "auto" | WeatherCondition;
+  label: string;
+}[] = [
+  { value: "auto", label: "Auto" },
+  { value: "clear", label: "Clear" },
+  { value: "cloudy", label: "Cloudy" },
+  { value: "rain", label: "Rain" },
+  { value: "storm", label: "Storm" },
+];
+
+const TIME_BUTTONS: { value: ManualTimeOfDay; label: string }[] = [
+  { value: "auto", label: "Auto Clock" },
+  { value: "dawn", label: "Dawn" },
+  { value: "day", label: "Day" },
+  { value: "sunset", label: "Sunset" },
+  { value: "night", label: "Night" },
+];
+
+const WEATHER_TIMERS: { value: number | null; label: string }[] = [
+  { value: 60, label: "1h" },
+  { value: 120, label: "2h" },
+  { value: 240, label: "4h" },
+  { value: null, label: "Hold" },
+];
+
+function formatRemainingShort(iso: string | null, nowMs: number): string | null {
+  if (!iso) return null;
+  const diff = Date.parse(iso) - nowMs;
+  if (!Number.isFinite(diff) || diff <= 0) return "Reverting…";
+  const mins = Math.ceil(diff / 60_000);
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${mins}m`;
+}
+
+function WeatherGlyph({ kind }: { kind: "auto" | WeatherCondition }) {
+  if (kind === "auto") return <Radio size={14} />;
+  if (kind === "clear") return <Sun size={14} />;
+  if (kind === "cloudy") return <Cloud size={14} />;
+  if (kind === "rain") return <CloudRain size={14} />;
+  return <CloudLightning size={14} />;
+}
 
 export default function MobileRemotePage() {
   const [token, setToken] = useState("");
@@ -64,11 +131,15 @@ export default function MobileRemotePage() {
   const [durationMode, setDurationMode] = useState<
     "default" | "permanent" | "30" | "60" | "120"
   >("default");
+  const [weatherDuration, setWeatherDuration] = useState<number | null>(120);
+  const [weatherOptionsOpen, setWeatherOptionsOpen] = useState(false);
+  const [updatingWeather, setUpdatingWeather] = useState(false);
   const [data, setData] = useState<BootstrapPayload | null>(null);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [activatingId, setActivatingId] = useState<number | null>(null);
   const [sseConnected, setSseConnected] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [toast, setToast] = useState("");
 
   const showToast = (msg: string) => {
@@ -105,6 +176,7 @@ export default function MobileRemotePage() {
           const boot = (await bootRes.json()) as BootstrapPayload;
           setData(boot);
           setAuthRequired(false);
+          setNowMs(Date.now());
         }
         if (enqRes.ok) {
           const enqJson = (await enqRes.json()) as {
@@ -132,7 +204,14 @@ export default function MobileRemotePage() {
     loadAll(saved);
   }, [loadAll]);
 
-  // Real-time SSE connection for instant new enquiries & hero sync
+  // Keep countdown timers fresh every 30s when an expiry is active
+  useEffect(() => {
+    if (!data?.hero.weatherExpiresAt && !data?.hero.actionExpiresAt) return;
+    const id = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [data?.hero.weatherExpiresAt, data?.hero.actionExpiresAt]);
+
+  // Real-time SSE connection for instant new enquiries & hero/weather sync
   useEffect(() => {
     if (authRequired || !data) return;
     const streamUrl = token
@@ -207,6 +286,61 @@ export default function MobileRemotePage() {
     }
   };
 
+  const handleWeatherOverride = async (
+    patch: {
+      mode?: WeatherMode;
+      condition?: WeatherCondition | "auto";
+      timeOfDay?: ManualTimeOfDay;
+      durationMinutes?: number | null;
+    },
+    successLabel: string
+  ) => {
+    setUpdatingWeather(true);
+    try {
+      const res = await fetch("/api/mobile/weather", {
+        method: "POST",
+        headers: buildHeaders(token),
+        body: JSON.stringify(patch),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        hero?: {
+          weatherMode: WeatherMode;
+          manualWeather: WeatherCondition;
+          manualTimeOfDay: ManualTimeOfDay;
+          weatherExpiresAt: string | null;
+          backdropUrl: string;
+        };
+        weather?: WeatherSnapshot;
+        error?: string;
+      };
+      if (res.ok && json.hero && json.weather) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                hero: {
+                  ...prev.hero,
+                  weatherMode: json.hero!.weatherMode,
+                  manualWeather: json.hero!.manualWeather,
+                  manualTimeOfDay: json.hero!.manualTimeOfDay,
+                  weatherExpiresAt: json.hero!.weatherExpiresAt,
+                  backdropUrl: json.hero!.backdropUrl,
+                },
+                weather: json.weather!,
+              }
+            : prev
+        );
+        setNowMs(Date.now());
+        showToast(successLabel);
+      } else {
+        showToast(json.error || "Could not update weather");
+      }
+    } finally {
+      setUpdatingWeather(false);
+    }
+  };
+
   const handleEnquiryStatus = async (
     id: number,
     status: Enquiry["status"]
@@ -240,6 +374,11 @@ export default function MobileRemotePage() {
 
   const active = data?.hero.activeAction;
   const accent = active?.accentColor || "#f0b744";
+  const isManualWeather = data?.hero.weatherMode === "manual";
+  const weatherRemaining = formatRemainingShort(
+    data?.hero.weatherExpiresAt ?? null,
+    nowMs
+  );
 
   return (
     <div
@@ -249,7 +388,17 @@ export default function MobileRemotePage() {
       <div className="remote-container">
         <header className="remote-top">
           <div className="remote-brand">
-            <span className="remote-mark">A</span>
+            <span className="remote-mark">
+              {data?.hero.brandLogoUrl ? (
+                <img
+                  src={data.hero.brandLogoUrl}
+                  alt="Brand logo"
+                  className="remote-mark-img"
+                />
+              ) : (
+                "A"
+              )}
+            </span>
             <div>
               <strong>Live Remote</strong>
               <small>Ahmed Adil · Companion</small>
@@ -279,13 +428,27 @@ export default function MobileRemotePage() {
 
         {authRequired ? (
           <div className="remote-auth-card">
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                marginBottom: 8,
+              }}
+            >
               <KeyRound size={18} style={{ color: "#ffda8a" }} />
               <h2 style={{ margin: 0, font: "500 20px/1.2 Georgia, serif" }}>
                 Connect Your Mobile Remote
               </h2>
             </div>
-            <p style={{ fontSize: 13, color: "rgba(247,243,236,.65)", lineHeight: 1.6, margin: "0 0 16px" }}>
+            <p
+              style={{
+                fontSize: 13,
+                color: "rgba(247,243,236,.65)",
+                lineHeight: 1.6,
+                margin: "0 0 16px",
+              }}
+            >
               Paste your Secret Webhook Token from Studio CMS → Dynamic Hero →
               Real-Life Triggers (or sign in to /admin on this device).
             </p>
@@ -307,7 +470,13 @@ export default function MobileRemotePage() {
             </form>
           </div>
         ) : loading && !data ? (
-          <p style={{ color: "rgba(247,243,236,.6)", textAlign: "center", marginTop: 60 }}>
+          <p
+            style={{
+              color: "rgba(247,243,236,.6)",
+              textAlign: "center",
+              marginTop: 60,
+            }}
+          >
             Loading your live studio…
           </p>
         ) : data ? (
@@ -337,13 +506,168 @@ export default function MobileRemotePage() {
                 </div>
                 <span className="remote-stage-meta">
                   {data.weather.location} · {data.weather.temperatureC}°C{" "}
-                  {data.weather.conditionLabel}
+                  {data.weather.conditionLabel} · {data.weather.timeLabel}
+                  {isManualWeather ? " (Override)" : ""}
                 </span>
               </div>
             </div>
 
             {tab === "actions" ? (
               <>
+                {/* 1-Tap Weather Override Card */}
+                <section
+                  className={`remote-weather-card ${
+                    isManualWeather ? "is-override" : ""
+                  }`}
+                  aria-label="Sky and weather override"
+                >
+                  <div className="remote-weather-head">
+                    <div className="remote-weather-title">
+                      <span>Sky &amp; Weather</span>
+                      <span
+                        className={`remote-weather-badge ${
+                          isManualWeather ? "is-manual" : ""
+                        }`}
+                      >
+                        {isManualWeather
+                          ? weatherRemaining
+                            ? `Override · ${weatherRemaining} left`
+                            : "Manual Override"
+                          : `Live Auto · ${data.weather.conditionLabel}`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`remote-weather-tune ${
+                        weatherOptionsOpen ? "is-open" : ""
+                      }`}
+                      aria-expanded={weatherOptionsOpen}
+                      onClick={() => setWeatherOptionsOpen((v) => !v)}
+                    >
+                      <SlidersHorizontal size={12} />
+                      <span>Time &amp; Timer</span>
+                    </button>
+                  </div>
+
+                  <div className="remote-weather-grid">
+                    {WEATHER_BUTTONS.map((opt) => {
+                      const isSelected =
+                        opt.value === "auto"
+                          ? !isManualWeather
+                          : isManualWeather &&
+                            data.hero.manualWeather === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          disabled={updatingWeather}
+                          className={`remote-weather-pill ${
+                            isSelected ? "is-active" : ""
+                          }`}
+                          onClick={() => {
+                            if (opt.value === "auto") {
+                              handleWeatherOverride(
+                                { mode: "auto" },
+                                "Weather: Auto Live"
+                              );
+                            } else {
+                              handleWeatherOverride(
+                                {
+                                  mode: "manual",
+                                  condition: opt.value,
+                                  durationMinutes: weatherDuration,
+                                },
+                                `Weather: ${opt.label}${
+                                  weatherDuration
+                                    ? ` (${weatherDuration / 60}h)`
+                                    : ""
+                                }`
+                              );
+                            }
+                          }}
+                        >
+                          <WeatherGlyph kind={opt.value} />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {weatherOptionsOpen && (
+                    <div className="remote-weather-drawer">
+                      <div className="remote-weather-row">
+                        <small>Time of Day</small>
+                        <div className="remote-weather-chips">
+                          {TIME_BUTTONS.map((t) => {
+                            const selected =
+                              isManualWeather &&
+                              (data.hero.manualTimeOfDay || "auto") === t.value;
+                            return (
+                              <button
+                                key={t.value}
+                                type="button"
+                                disabled={updatingWeather}
+                                className={`remote-chip ${
+                                  selected ? "is-active" : ""
+                                }`}
+                                onClick={() =>
+                                  handleWeatherOverride(
+                                    {
+                                      mode: "manual",
+                                      condition: isManualWeather
+                                        ? data.hero.manualWeather
+                                        : data.weather.condition,
+                                      timeOfDay: t.value,
+                                      durationMinutes: weatherDuration,
+                                    },
+                                    `Sky Time: ${t.label}`
+                                  )
+                                }
+                              >
+                                {t.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="remote-weather-row">
+                        <small>Auto-Reset Override</small>
+                        <div className="remote-weather-chips">
+                          {WEATHER_TIMERS.map((tm) => (
+                            <button
+                              key={String(tm.value)}
+                              type="button"
+                              disabled={updatingWeather}
+                              className={`remote-chip ${
+                                weatherDuration === tm.value ? "is-active" : ""
+                              }`}
+                              onClick={() => {
+                                setWeatherDuration(tm.value);
+                                if (isManualWeather) {
+                                  handleWeatherOverride(
+                                    {
+                                      mode: "manual",
+                                      condition: data.hero.manualWeather,
+                                      durationMinutes: tm.value,
+                                    },
+                                    tm.value
+                                      ? `Weather auto-resets in ${tm.label}`
+                                      : "Weather override held until reset"
+                                  );
+                                }
+                              }}
+                            >
+                              {tm.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* Action Auto-Revert Timer Strip */}
                 <div className="remote-bar" aria-label="Tap timer mode">
                   {DURATION_MODES.map((m) => (
                     <button
@@ -417,7 +741,13 @@ export default function MobileRemotePage() {
             ) : (
               <div>
                 {enquiries.length === 0 ? (
-                  <p style={{ textAlign: "center", color: "rgba(247,243,236,.55)", marginTop: 32 }}>
+                  <p
+                    style={{
+                      textAlign: "center",
+                      color: "rgba(247,243,236,.55)",
+                      marginTop: 32,
+                    }}
+                  >
                     No enquiries yet. New submissions appear here live.
                   </p>
                 ) : (
@@ -438,7 +768,13 @@ export default function MobileRemotePage() {
                       >
                         <div>
                           <strong style={{ fontSize: 15 }}>{item.name}</strong>
-                          <div style={{ fontSize: 11, color: "#e9b85e", marginTop: 2 }}>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "#e9b85e",
+                              marginTop: 2,
+                            }}
+                          >
                             {item.project_type}
                             {item.budget ? ` · ${item.budget}` : ""}
                           </div>

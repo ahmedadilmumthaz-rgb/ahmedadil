@@ -23,7 +23,12 @@ export function clearWeatherCache() {
 
 export function buildManualWeather(heroState: HeroState): WeatherSnapshot {
   const clock = getClockForTimezone("Indian/Maldives");
-  const timeOfDay = heroState.manual_time_of_day || "sunset";
+  const currentMinutes = clock.hour * 60 + clock.minute;
+  const rawTime = heroState.manual_time_of_day;
+  const timeOfDay =
+    !rawTime || rawTime === "auto"
+      ? classifyTimeOfDay(currentMinutes)
+      : rawTime;
   const condition = heroState.manual_weather || "clear";
   const temp = condition === "storm" ? 26 : condition === "rain" ? 27 : 29;
   return {

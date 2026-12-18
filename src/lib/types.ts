@@ -1,4 +1,5 @@
 export type TimeOfDay = "dawn" | "day" | "sunset" | "night";
+export type ManualTimeOfDay = "auto" | TimeOfDay;
 export type WeatherCondition = "clear" | "cloudy" | "rain" | "storm";
 export type WeatherMode = "auto" | "manual";
 
@@ -29,8 +30,9 @@ export interface HeroState {
   action_expires_at: string;
   custom_caption: string;
   weather_mode: WeatherMode;
-  manual_time_of_day: TimeOfDay;
+  manual_time_of_day: ManualTimeOfDay;
   manual_weather: WeatherCondition;
+  weather_expires_at: string;
   location_name: string;
   latitude: number;
   longitude: number;
